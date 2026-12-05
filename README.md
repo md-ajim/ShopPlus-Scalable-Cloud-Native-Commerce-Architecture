@@ -199,7 +199,6 @@ Full-Stack Software Engineer | Django • Next.js • Cloud & DevOps
 * 💻 GitHub: [https://github.com/md-ajim](https://github.com/md-ajim)
 * 🔗 LinkedIn: [https://www.linkedin.com/in/md-ajim/](https://www.linkedin.com/in/md-ajim/)
   
-Source Code: Private repository (not publicly accessible; supervised code walkthrough available upon request)
 ---
 
 ## 📌 Final Note
