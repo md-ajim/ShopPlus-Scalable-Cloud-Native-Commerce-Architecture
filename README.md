@@ -129,42 +129,6 @@ ShopPlus is a **production-ready, scalable, cloud-native e-commerce platform** b
 
 ---
 
-## 🚀 Installation & Setup
-
-### Prerequisites
-
-* Docker
-* Docker Compose
-
-### 1️⃣ Clone Repository
-
-```bash
-git clone https://github.com/md-ajim/ShopPlus-Scalable-Cloud-Native-Commerce-Architecture.git
-cd ShopPlus-Scalable-Cloud-Native-Commerce-Architecture
-```
-
-### 2️⃣ Environment Setup
-
-Create `.env` files in:
-
-* `/backend`
-* `/frontend`
-
-Use `.env.example` as reference.
-
-### 3️⃣ Run Project
-
-```bash
-docker-compose up --build
-```
-
-### 4️⃣ Access Application
-
-* Frontend: [http://localhost:3000](http://localhost:3000)
-* API: [http://localhost:8000/api/](http://localhost:8000/api/)
-
----
-
 ## 📸 Deployment & Infrastructure Proof
 
 ### ☁️ AWS EC2 Instance
