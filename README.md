@@ -195,11 +195,11 @@ Owner & Engineering Lead: MD AJIM
 
 Full-Stack Software Engineer | Django • Next.js • Cloud & DevOps
 
-* 💼 Experience: 2+ Years Professional | 5+ Years Coding
 * 🌐 Portfolio: [mdajim.work](mdajim.work)
 * 💻 GitHub: [https://github.com/md-ajim](https://github.com/md-ajim)
 * 🔗 LinkedIn: [https://www.linkedin.com/in/md-ajim/](https://www.linkedin.com/in/md-ajim/)
-
+  
+Source Code: Private repository (not publicly accessible; supervised code walkthrough available upon request)
 ---
 
 ## 📌 Final Note
