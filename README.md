@@ -181,7 +181,16 @@ compose.yml      # Docker services
 * Achieved **minimal downtime deployment**
 
 ---
+🔒 Source Code Ownership & Access Policy
 
+ShopPlus is part of my privately owned business portfolio. Its production source code and proprietary business logic are maintained in private repositories and are not publicly available.
+
+Public access is provided to architecture documentation, system design, and technical specifications for professional evaluation and review.
+
+Technical Review: Supervised code walkthroughs are available upon request through screen-sharing. Source code is not available for download, copying, or redistribution.
+
+Owner & Engineering Lead: MD AJIM
+---
 ## 👨‍💻 Author
 
 **MD AJIM** Full-Stack Developer
