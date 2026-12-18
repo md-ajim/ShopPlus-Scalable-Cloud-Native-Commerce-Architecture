@@ -19,68 +19,63 @@ ShopPlus is a **production-ready, scalable, cloud-native e-commerce platform** b
 ## 🏗️ Architecture Diagram
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 48, "rankSpacing": 58, "padding": 16}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "13px", "lineColor": "#111111", "primaryColor": "#FFFFFF", "primaryBorderColor": "#111111", "primaryTextColor": "#000000", "secondaryColor": "#F5F5F5", "tertiaryColor": "#FFFFFF", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TB
-    Client(["Users &amp; Browsers<br/>shoplentic.store"])
+    Users(["Users / Clients<br/>shoplentic.store<br/>Web &amp; Mobile Browsers"])
 
-    subgraph AWS["AWS Cloud · us-east-1"]
-        subgraph EC2["EC2 · shopplus-server (t3.micro, Ubuntu)"]
-            subgraph Docker["Docker Compose · shopplus-network"]
-                Nginx["shopplus-nginx<br/>Reverse Proxy · :80"]
-                FE["shopplus-frontend<br/>Next.js 15 · :3000"]
-                BE["shopplus-backend<br/>Django 5.1 / Gunicorn · :8000"]
+    subgraph AWS["AWS Cloud · us-east-1 (N. Virginia)"]
+        subgraph EC2["Amazon EC2 · shopplus-server (t3.micro, us-east-1a, Ubuntu)"]
+            SG["Security Group<br/>sg-0b2e8c1eeba9885c4<br/>TCP 80, 443, 22 /32, 5432 /32"]
+
+            subgraph Docker["Docker Compose · Bridge Network: shopplus-network"]
+                Nginx["shopplus-nginx<br/>nginx:stable-alpine · Port 80:80<br/>Max 50MB · HTTP only"]
+                Frontend["shopplus-frontend<br/>Next.js 15.3 · React 19 · TS · Tailwind v4<br/>Shadcn/Radix · Framer Motion · NextAuth v4<br/>Expose :3000"]
+                Backend["shopplus-backend<br/>Django 5.1.4 · DRF 3.17 · Gunicorn<br/>SimpleJWT · Unfold Admin · django-storages<br/>django-otp · nextCart &amp; authUser · :8000"]
+                Volumes[("Shared Volumes<br/>static_volume &amp; media_volume<br/>No Redis · mysql:8 off")]
             end
+
+            Runner["GitHub Actions<br/>Self-Hosted Runner<br/>runs-on: self-hosted"]
         end
 
-        subgraph Data["Managed Delivery &amp; Data"]
-            CF["Amazon CloudFront<br/>Edge CDN"]
-            S3["Amazon S3<br/>Static &amp; Media"]
-            RDS[("Amazon RDS<br/>PostgreSQL · :5432")]
+        subgraph Managed["AWS Managed Services"]
+            CF["Amazon CloudFront CDN<br/>d2jlzos2a8il9t.cloudfront.net<br/>Cache-Control: 1y"]
+            S3["Amazon S3<br/>shopplus-zappa-bucket<br/>static/ &amp; media/"]
+            RDS[("Amazon RDS PostgreSQL<br/>database-1 · db.t4g.micro<br/>us-east-1a · :5432")]
         end
+
+        Legacy["Legacy / Unused<br/>zappa_settings.json · appspec.yml<br/>Commented SSH workflow"]
     end
 
-    subgraph Ext["External Services"]
-        Stripe["Stripe<br/>Payments"]
-        OAuth["Google OAuth 2.0<br/>Social Auth"]
-        FCM["Firebase<br/>Push &amp; Analytics"]
-        SMTP["Gmail SMTP*<br/>Email / OTP"]
+    subgraph External["External Services"]
+        Stripe["Stripe Payments<br/>@stripe/react-stripe-js<br/>test mode"]
+        Google["Google OAuth 2.0<br/>NextAuth GoogleProvider<br/>social-auth-app-django"]
+        Firebase["Firebase<br/>FCM Push &amp; Analytics<br/>firebase-messaging-sw.js · firebase_admin"]
+        SMTP["SMTP (Gmail)<br/>smtp.gmail.com:587 TLS<br/>console.EmailBackend active"]
     end
 
-    Client -->|"HTTP :80"| Nginx
-    Nginx -->|"/ · /api/auth/"| FE
-    Nginx -->|"/api/ · /admin/"| BE
-    Nginx -.->|"/static/ · /media/"| CF
+    Users -->|"HTTP :80"| SG
+    SG --> Nginx
 
-    FE <-->|"NextAuth API"| BE
-    CF -->|"Origin"| S3
-    BE -->|"S3Boto3"| S3
-    BE -->|"SQL"| RDS
+    Nginx -->|"/ &amp; /api/auth/"| Frontend
+    Nginx -->|"/api/ &amp; /admin/"| Backend
+    Nginx -->|"/static/* &amp; /media/*<br/>(HTTPS proxy)"| CF
 
-    FE --> Stripe
-    FE --> OAuth
-    BE --> OAuth
-    BE --> FCM
-    BE -.-> SMTP
+    Frontend <-->|"INTERNAL_BACKEND_URL"| Backend
 
-    classDef client fill:#000000,stroke:#000000,stroke-width:1.5px,color:#FFFFFF
-    classDef proxy fill:#E5E5E5,stroke:#000000,stroke-width:1.8px,color:#000000
-    classDef service fill:#FFFFFF,stroke:#000000,stroke-width:1.6px,color:#000000
-    classDef data fill:#F5F5F5,stroke:#111111,stroke-width:1.5px,color:#000000
-    classDef ext fill:#FFFFFF,stroke:#525252,stroke-width:1.3px,color:#111111
-    classDef warn fill:#FFFFFF,stroke:#000000,stroke-width:1.4px,stroke-dasharray:4 3,color:#000000
+    CF -->|"Origin Fetch"| S3
+    Backend -->|"S3Boto3 Upload (boto3)"| S3
+    Backend -->|"PostgreSQL :5432"| RDS
 
-    class Client client
-    class Nginx proxy
-    class FE,BE service
-    class CF,S3,RDS data
-    class Stripe,OAuth,FCM ext
-    class SMTP warn
+    Backend -.-> Volumes
+    Nginx -.-> Volumes
 
-    style AWS fill:#FFFFFF,stroke:#000000,stroke-width:1.5px,color:#000000
-    style EC2 fill:#FAFAFA,stroke:#404040,stroke-width:1.3px,stroke-dasharray:5 4,color:#000000
-    style Docker fill:#FFFFFF,stroke:#525252,stroke-width:1.2px,stroke-dasharray:3 3,color:#000000
-    style Data fill:#FAFAFA,stroke:#737373,stroke-width:1.2px,color:#000000
-    style Ext fill:#FAFAFA,stroke:#737373,stroke-width:1.2px,color:#000000
+    Frontend -->|"Checkout / Pay"| Stripe
+    Frontend -->|"OAuth Sign-In"| Google
+    Backend -->|"Token Verify"| Google
+    Backend -->|"FCM"| Firebase
+    Frontend -.->|"Web Push SW"| Firebase
+    Backend -.->|"OTP (console active)"| SMTP
+
+    Runner -.->|"docker compose deploy"| Docker
 ```
 
 | Layer | Component | Details |
@@ -188,20 +183,14 @@ flowchart TB
 ## ⚙️ CI/CD Pipeline (Zero / Minimal Downtime)
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 24, "rankSpacing": 32}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "12px", "lineColor": "#111111", "primaryColor": "#FFFFFF", "primaryBorderColor": "#111111", "primaryTextColor": "#000000"}}}%%
 flowchart LR
-    S1["1. Push<br/>main branch"] --> S2["2. Checkout<br/>self-hosted runner"]
-    S2 --> S3["3. Sync .env<br/>backend &amp; frontend"]
-    S3 --> S4["4. Build<br/>docker compose build"]
-    S4 --> S5["5. Deploy<br/>up -d --remove-orphans"]
-    S5 --> S6["6. Migrate<br/>manage.py migrate"]
-    S6 --> S7["7. Static<br/>collectstatic → S3"]
-    S7 --> S8(["8. Live<br/>image prune -f"])
-
-    classDef step fill:#FFFFFF,stroke:#000000,stroke-width:1.4px,color:#000000
-    classDef done fill:#000000,stroke:#000000,stroke-width:1.6px,color:#FFFFFF
-    class S1,S2,S3,S4,S5,S6,S7 step
-    class S8 done
+    S1["1. Push to main<br/>GitHub Repo<br/>concurrency: production-deploy"] --> S2["2. Checkout Code<br/>actions/checkout@v4<br/>runs-on: self-hosted"]
+    S2 --> S3["3. Sync .env Files<br/>/home/ubuntu/shopplus/<br/>backend &amp; frontend"]
+    S3 --> S4["4. Build Images<br/>docker compose build<br/>site stays online"]
+    S4 --> S5["5. Refresh Containers<br/>docker compose up -d<br/>--remove-orphans"]
+    S5 --> S6["6. DB Migrations<br/>sleep 10 &amp; migrate<br/>--noinput (RDS PG)"]
+    S6 --> S7["7. Collect Static<br/>collectstatic --noinput<br/>uploads to S3"]
+    S7 --> S8(["8. Prune &amp; Live<br/>docker image prune -f<br/>minimal downtime"])
 ```
 
 **Strategy:** Build images on server → replace containers with minimal downtime → run migrations → collect static → cleanup.
