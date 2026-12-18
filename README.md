@@ -19,7 +19,7 @@ ShopPlus is a **production-ready, scalable, cloud-native e-commerce platform** b
 ## 🏗️ Architecture Diagram
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 48, "rankSpacing": 58, "padding": 16}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "13px", "lineColor": "#64748B", "primaryTextColor": "#0F172A", "edgeLabelBackground": "#FFFFFF"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "basis", "nodeSpacing": 48, "rankSpacing": 58, "padding": 16}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "13px", "lineColor": "#111111", "primaryColor": "#FFFFFF", "primaryBorderColor": "#111111", "primaryTextColor": "#000000", "secondaryColor": "#F5F5F5", "tertiaryColor": "#FFFFFF", "edgeLabelBackground": "#FFFFFF"}}}%%
 flowchart TB
     Client(["Users &amp; Browsers<br/>shoplentic.store"])
 
@@ -62,12 +62,12 @@ flowchart TB
     BE --> FCM
     BE -.-> SMTP
 
-    classDef client fill:#EFF6FF,stroke:#3B82F6,stroke-width:1.5px,color:#1E3A8A
-    classDef proxy fill:#ECFDF5,stroke:#10B981,stroke-width:1.6px,color:#065F46
-    classDef service fill:#FFFFFF,stroke:#334155,stroke-width:1.5px,color:#0F172A
-    classDef data fill:#EEF2FF,stroke:#6366F1,stroke-width:1.5px,color:#312E81
-    classDef ext fill:#FFFFFF,stroke:#94A3B8,stroke-width:1.3px,color:#1E293B
-    classDef warn fill:#FFFBEB,stroke:#F59E0B,stroke-width:1.4px,stroke-dasharray:4 3,color:#92400E
+    classDef client fill:#000000,stroke:#000000,stroke-width:1.5px,color:#FFFFFF
+    classDef proxy fill:#E5E5E5,stroke:#000000,stroke-width:1.8px,color:#000000
+    classDef service fill:#FFFFFF,stroke:#000000,stroke-width:1.6px,color:#000000
+    classDef data fill:#F5F5F5,stroke:#111111,stroke-width:1.5px,color:#000000
+    classDef ext fill:#FFFFFF,stroke:#525252,stroke-width:1.3px,color:#111111
+    classDef warn fill:#FFFFFF,stroke:#000000,stroke-width:1.4px,stroke-dasharray:4 3,color:#000000
 
     class Client client
     class Nginx proxy
@@ -76,11 +76,11 @@ flowchart TB
     class Stripe,OAuth,FCM ext
     class SMTP warn
 
-    style AWS fill:#F8FAFC,stroke:#CBD5E1,stroke-width:1.5px,color:#0F172A
-    style EC2 fill:#FFFFFF,stroke:#94A3B8,stroke-width:1.3px,stroke-dasharray:5 4,color:#334155
-    style Docker fill:#F0F9FF,stroke:#0284C7,stroke-width:1.3px,stroke-dasharray:3 3,color:#0369A1
-    style Data fill:#F8FAFC,stroke:#E2E8F0,stroke-width:1.2px,color:#334155
-    style Ext fill:#F8FAFC,stroke:#E2E8F0,stroke-width:1.2px,color:#334155
+    style AWS fill:#FFFFFF,stroke:#000000,stroke-width:1.5px,color:#000000
+    style EC2 fill:#FAFAFA,stroke:#404040,stroke-width:1.3px,stroke-dasharray:5 4,color:#000000
+    style Docker fill:#FFFFFF,stroke:#525252,stroke-width:1.2px,stroke-dasharray:3 3,color:#000000
+    style Data fill:#FAFAFA,stroke:#737373,stroke-width:1.2px,color:#000000
+    style Ext fill:#FAFAFA,stroke:#737373,stroke-width:1.2px,color:#000000
 ```
 
 | Layer | Component | Details |
@@ -188,7 +188,7 @@ flowchart TB
 ## ⚙️ CI/CD Pipeline (Zero / Minimal Downtime)
 
 ```mermaid
-%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 24, "rankSpacing": 32}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "12px", "lineColor": "#64748B"}}}%%
+%%{init: {"theme": "base", "flowchart": {"curve": "linear", "nodeSpacing": 24, "rankSpacing": 32}, "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, -apple-system, sans-serif", "fontSize": "12px", "lineColor": "#111111", "primaryColor": "#FFFFFF", "primaryBorderColor": "#111111", "primaryTextColor": "#000000"}}}%%
 flowchart LR
     S1["1. Push<br/>main branch"] --> S2["2. Checkout<br/>self-hosted runner"]
     S2 --> S3["3. Sync .env<br/>backend &amp; frontend"]
@@ -198,8 +198,8 @@ flowchart LR
     S6 --> S7["7. Static<br/>collectstatic → S3"]
     S7 --> S8(["8. Live<br/>image prune -f"])
 
-    classDef step fill:#FFFFFF,stroke:#334155,stroke-width:1.4px,color:#0F172A
-    classDef done fill:#ECFDF5,stroke:#10B981,stroke-width:1.6px,color:#065F46
+    classDef step fill:#FFFFFF,stroke:#000000,stroke-width:1.4px,color:#000000
+    classDef done fill:#000000,stroke:#000000,stroke-width:1.6px,color:#FFFFFF
     class S1,S2,S3,S4,S5,S6,S7 step
     class S8 done
 ```
