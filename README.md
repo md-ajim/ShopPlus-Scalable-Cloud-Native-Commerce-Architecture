@@ -1,18 +1,18 @@
 # 🛒 ShopPlus – Scalable Cloud-Native E-Commerce Platform
 
-ShopPlus is a **production-ready, scalable, cloud-native e-commerce platform** built with modern full-stack and DevOps best practices. It demonstrates how to design, containerise, and deploy a **secure, high-performance, enterprise-grade system** on cloud infrastructure.
+ShopPlus *(live storefront brand: **ShopLentic** at `shoplentic.store`)* is a **production-grade, containerised, cloud-native e-commerce platform** built with **Next.js 15**, **Django 5.1 / DRF**, **PostgreSQL on AWS RDS**, **Amazon S3 + CloudFront CDN**, and **Docker Compose** on **AWS EC2**, automated via a **self-hosted GitHub Actions CI/CD runner**.
 
-> 🔒 **Proprietary Software — Source Code Not Publicly Available**
-> This is a privately owned commercial product. Its production source code and proprietary implementation are maintained in private repositories and are not available for public distribution. Public documentation, architecture diagrams, and technical project details are provided for professional review. Implementation walkthroughs are available upon request through supervised screen-sharing.
+> 🔒 **Proprietary Software — Architecture & Documentation Showcase**
+> This repository showcases the system architecture, container orchestration, Nginx routing, CI/CD automation, and AWS infrastructure proof for professional evaluation. Production application source code is maintained in private repositories; supervised walkthroughs are available upon request.
 
 ---
 
 ## 🌐 Live Overview
 
-* 🚀 **Architecture:** Cloud-native, containerised, scalable
-* 🔐 **Authentication:** JWT + Google OAuth 2.0
-* ☁️ **Deployment:** AWS EC2 (Dockerised)
-* ⚡ **Performance:** CDN + caching + optimised queries
+* 🚀 **Architecture:** Containerised 3-service Docker Compose stack (`nginx`, `frontend`, `backend`) on AWS EC2 (`us-east-1`)
+* 🔐 **Authentication & Security:** JWT (`SimpleJWT`) + Google OAuth 2.0 (`NextAuth` & `social-auth`) + OTP (`django-otp`) + AWS Security Group isolation
+* ☁️ **Data & Delivery:** Managed **PostgreSQL** on AWS RDS (`db.t4g.micro`) + **Amazon S3** + **Amazon CloudFront** edge CDN
+* ⚙️ **CI/CD:** Self-hosted GitHub Actions runner on EC2 with minimal-downtime container refresh
 
 ---
 
@@ -81,18 +81,18 @@ flowchart TB
 | Layer | Component | Details |
 | :--- | :--- | :--- |
 | **Compute & Network** | EC2 `shopplus-server` | `t3.micro`, `us-east-1a`, Ubuntu · SG `sg-0b2e8c1eeba9885c4` (TCP `80`, `443`, `22/32`, `5432/32`) |
-| **Reverse Proxy** | `shopplus-nginx` | `nginx:stable-alpine`, HTTP `:80`, `client_max_body_size 50M` (no TLS block in `default.conf`) |
-| **Frontend** | `shopplus-frontend` | Next.js `15.3`, React `19`, TypeScript, Tailwind v4, Shadcn/Radix, Framer Motion, NextAuth v4 |
-| **Backend** | `shopplus-backend` | Django `5.1.4`, DRF `3.17`, Gunicorn, SimpleJWT, Unfold Admin, `django-storages`, `django-otp` |
-| **CDN & Storage** | CloudFront + S3 | `d2jlzos2a8il9t.cloudfront.net` (1y cache) → `shopplus-zappa-bucket` (`static/`, `media/`) |
-| **Database** | Amazon RDS | PostgreSQL (`database-1`, `db.t4g.micro`, `:5432`) · No Redis deployed · `mysql:8` commented out |
-| **Email (\*)** | Gmail SMTP | `smtp.gmail.com:587` TLS configured; `console.EmailBackend` currently active in `settings.py` |
-| **Volumes & Legacy** | Compose / Unused | `static_volume`, `media_volume` · Unused: `zappa_settings.json`, `appspec.yml`, SSH deploy workflow |
+| **Reverse Proxy** | `shopplus-nginx` | `nginx:stable-alpine`, HTTP `:80`, `client_max_body_size 50M` (routes `/`, `/api/auth/`, `/api/`, `/admin/`, `/static/`, `/media/`) |
+| **Frontend** | `shopplus-frontend` | Next.js `15.3`, React `19`, TypeScript `5`, Tailwind v4, Shadcn/Radix, Framer Motion, NextAuth v4 (`node:20-alpine`) |
+| **Backend** | `shopplus-backend` | Django `5.1.4`, DRF `3.17`, Gunicorn, SimpleJWT, Unfold Admin, `django-storages`, `django-otp` (`python:3.13-slim`) |
+| **CDN & Storage** | CloudFront + S3 | `d2jlzos2a8il9t.cloudfront.net` (1-year cache) → `shopplus-zappa-bucket` (`static/`, `media/`) |
+| **Database** | Amazon RDS | **PostgreSQL** (`database-1`, `db.t4g.micro`, `:5432`) via `psycopg2-binary` (SQLite fallback when `DEBUG=True`) |
+| **External Services** | Integrations | Stripe (`@stripe/react-stripe-js`), Google OAuth 2.0, Firebase (FCM & Analytics), Gmail SMTP (`console.EmailBackend` active in dev) |
+| **Volumes & Legacy** | Compose / Unused | `static_volume`, `media_volume` · Unused artifacts: `zappa_settings.json`, `appspec.yml`, commented SSH workflow |
 
 > Source: [architecture.mmd](./assets/architecture/architecture.mmd) · Static exports: [PNG](./assets/architecture/architecture.png) | [SVG](./assets/architecture/architecture.svg)
 
 <details>
-<summary>View High-Resolution Static Architecture Image</summary>
+<summary>View High-Resolution Static Architecture Diagram</summary>
 
 ![Architecture Diagram](./assets/architecture/architecture.png)
 
@@ -102,81 +102,33 @@ flowchart TB
 
 ## 🧠 Architecture Overview
 
-* **Frontend Layer:** Next.js served via CDN (CloudFront) for fast global delivery
-* **Reverse Proxy:** Nginx for SSL termination, routing, and security headers
-* **Backend Layer:** Django REST API with JWT + OAuth authentication
-* **Cache Layer:** Redis for OTP, sessions, and performance
-* **Database:** AWS RDS (MySQL) for managed, reliable storage
-* **Storage:** S3 for media/static assets
-* **DevOps:** Dockerised services with CI/CD (GitHub Actions) deployed to EC2
+1. **Ingress & Security Group:** Incoming client requests hit AWS Security Group `sg-0b2e8c1eeba9885c4` (HTTP `80` / HTTPS `443` open; SSH `22` & PostgreSQL `5432` restricted to `/32`).
+2. **Reverse Proxy (`shopplus-nginx`):** Routes `/` and `/api/auth/` to Next.js (`:3000` with WebSocket upgrade support), `/api/` and `/admin/` to Django/Gunicorn (`:8000`), and proxies `/static/` and `/media/` over HTTPS to CloudFront with 1-year `Cache-Control` headers.
+3. **Frontend Container (`shopplus-frontend`):** Multi-stage `node:20-alpine` build serving Next.js 15 App Router, protected routes via `middleware.js`, NextAuth v4 session handling, Stripe Checkout UI, and Firebase Cloud Messaging service worker.
+4. **Backend Container (`shopplus-backend`):** `python:3.13-slim` running Gunicorn WSGI (`settings.wsgi`), serving DRF endpoints, Unfold Admin, JWT/OAuth2/OTP auth, and uploading static/media assets to S3 via `django-storages` + `boto3`.
+5. **Managed Data & CDN:** Persistent relational data lives in **Amazon RDS (PostgreSQL)**; static and media assets are stored in **Amazon S3** and distributed globally via **Amazon CloudFront**.
 
 ---
 
-## 🌟 Key Features
+## 🌟 Key Engineering Features
 
-### 🔐 Authentication & Security
-
-* JWT-based authentication
-* Google OAuth 2.0 login
-* OTP email verification system
-* Secure session handling
-
-### 🛍️ E-Commerce Core
-
-* Product & category management
-* Order management system
-* User & role management
-
-### 💳 Payment Integration
-
-* Integrated Stripe for secure payment processing
-* Supports checkout flow with order confirmation
-* Uses Stripe test mode for safe transaction simulation
-* Backend validates payment and updates order status securely
-
-### ⚡ Performance Optimisation
-
-* Redis caching (OTP & sessions)
-* Optimised DB queries
-* CDN-based asset delivery
-
-### 🎨 Modern UI/UX
-
-* Responsive design
-* Smooth animations (Framer Motion)
-* Accessible components (Shadcn UI)
+* **Authentication & Security:** JWT (`SimpleJWT`), Google OAuth 2.0 (`NextAuth` + `social-auth-app-django` / `drf-social-oauth2`), TOTP/HOTP OTP (`django-otp`), route protection (`middleware.js`), CORS/CSRF protection, and `django-simple-history` audit logging.
+* **E-Commerce Core:** Product & category catalogue, cart & wishlist state (`Zustand` + `TanStack Query`), order & address management, and `django-unfold` admin dashboard.
+* **Payment Integration:** Integrated **Stripe** (`@stripe/react-stripe-js` + `stripe` in test mode) for secure checkout and payment confirmation.
+* **Real-Time Notifications & Analytics:** **Firebase Cloud Messaging** (`firebase-messaging-sw.js` + `firebase_admin`) for web push notifications and analytics.
+* **Asset Delivery & Performance:** Multi-stage Docker builds, Nginx proxy caching headers, WhiteNoise middleware, and CloudFront CDN backed by Amazon S3.
 
 ---
 
 ## 🛠️ Tech Stack
 
-### Frontend
-
-* Next.js (App Router)
-* TypeScript
-* Tailwind CSS
-* Shadcn UI
-* Framer Motion
-
-### Backend
-
-* Python, Django
-* Django REST Framework (DRF)
-* Simple JWT
-* social-auth (Google OAuth)
-
-### Database & Cache
-
-* MySQL (AWS RDS)
-
-### Cloud & DevOps
-
-* AWS EC2 (Ubuntu)
-* AWS S3 (media)
-* AWS CloudFront (CDN)
-* Docker & Docker Compose
-* Nginx (reverse proxy)
-* GitHub Actions (CI/CD via SSH)
+| Category | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js `15.3.4` (App Router), React `19.1`, TypeScript `5`, Tailwind CSS `4`, Shadcn UI / Radix UI, Framer Motion, NextAuth v4, TanStack Query, Zustand, React Hook Form, Zod, Axios |
+| **Backend** | Python `3.13`, Django `5.1.4`, Django REST Framework `3.17.1`, Gunicorn `25.3`, SimpleJWT, `django-oauth-toolkit`, `social-auth-app-django`, `django-otp`, `django-unfold`, `django-storages`, `boto3` |
+| **Database & Storage** | PostgreSQL (Amazon RDS `db.t4g.micro`), Amazon S3 (`shopplus-zappa-bucket`), Amazon CloudFront CDN |
+| **External Services** | Stripe, Google OAuth 2.0, Firebase (FCM & Analytics), Gmail SMTP (`smtp.gmail.com:587`) |
+| **Cloud & DevOps** | AWS EC2 (`t3.micro`, Ubuntu), Docker & Docker Compose, Nginx (`stable-alpine`), GitHub Actions (Self-Hosted Runner) |
 
 ---
 
@@ -193,114 +145,71 @@ flowchart LR
     S7 --> S8(["8. Prune &amp; Live<br/>docker image prune -f<br/>minimal downtime"])
 ```
 
-**Strategy:** Build images on server → replace containers with minimal downtime → run migrations → collect static → cleanup.
+**Workflow ([deploy.yml](./.github/workflows/deploy.yml)):** Runs directly on the EC2 **self-hosted GitHub Actions runner** (`concurrency: production-deploy`):
 
-### 🔄 Workflow Steps
-
-1. Push to `main` branch
-2. GitHub Actions workflow triggers
-3. Secure SSH connection to EC2
-4. Pull latest code (`git fetch` + `reset --hard`)
-5. Build Docker images (`docker compose build`)
-6. Refresh containers (`docker compose up -d --remove-orphans`)
-7. Run migrations (`manage.py migrate`)
-8. Collect static files (`collectstatic`)
-9. Cleanup unused images (`docker image prune -f`)
-
+1. Triggered on push to `main` → checks out latest code (`actions/checkout@v4`).
+2. Syncs production `.env` files for `backend` and `frontend` on the host.
+3. Builds updated Docker images (`docker compose build`) while existing containers keep serving traffic.
+4. Refreshes containers (`docker compose up -d --remove-orphans`).
+5. Waits 10s and runs Django migrations (`docker compose exec -T backend python manage.py migrate --noinput`).
+6. Collects and syncs static files to S3 (`docker compose exec -T backend python manage.py collectstatic --noinput`).
+7. Cleans up dangling images (`docker image prune -f`).
 
 ![CI/CD Pipeline](./assets/screenshots/cicd.png)
 
 ---
 
-## 🐳 Deployment Architecture
-
-* Services run inside Docker containers
-* Nginx handles SSL, routing, and security
-* Backend, DB, cache are isolated for scalability
-* Minimal downtime deployments via container refresh
-
----
-
 ## 📸 Deployment & Infrastructure Proof
 
-### ☁️ AWS EC2 Instance
-
+### ☁️ AWS EC2 Instance (`shopplus-server`, `t3.micro`)
 ![EC2](./assets/screenshots/ec2.png)
 
-### 🔐 Security Group (Ports 80/443)
-
+### 🔐 Security Group (`sg-0b2e8c1eeba9885c4`)
 ![Security Group](./assets/screenshots/security-group.png)
 
-### 🗄️ AWS RDS Database
-
+### 🗄️ AWS RDS Database (`PostgreSQL`, `db.t4g.micro`)
 ![RDS](./assets/screenshots/rds.png)
 
-### 🪣 S3 Storage
-
+### 🪣 Amazon S3 (`shopplus-zappa-bucket`)
 ![S3](./assets/screenshots/s3.png)
 
-### 🐳 Docker Containers
-
+### 🐳 Docker Containers (`shopplus-nginx`, `shopplus-frontend`, `shopplus-backend`)
 ![Docker](./assets/screenshots/docker.png)
 
-### 🌐 Live Application
-
+### 🌐 Live Application (`shoplentic.store`)
 ![Live](./assets/screenshots/live.png)
 
-### 🔗 API Response (Postman / Browser)
-
+### 🔗 API Response
 ![API](./assets/screenshots/api.png)
 
 ---
 
-## 📂 Project Structure (Simplified)
+## 📂 Project Structure
 
-```bash
-frontend/        # Next.js app
-backend/         # Django API
-nginx/           # Nginx config
-compose.yml      # Docker services
+```text
+.
+├── .github/workflows/deploy.yml   # Self-hosted GitHub Actions CI/CD pipeline
+├── assets/
+│   ├── architecture/              # Architecture diagrams (Mermaid, SVG, PNG)
+│   └── screenshots/               # AWS, Docker, CI/CD, and Live proofs
+├── backend/                       # Django 5.1 + DRF + Gunicorn container
+├── frontend/                      # Next.js 15 + TypeScript + Tailwind container
+├── nginx/default.conf             # Reverse proxy & CloudFront routing rules
+└── docker-compose.yml             # Multi-container orchestration (shopplus-network)
 ```
 
 ---
 
-## 📈 Project Highlights
+## 👨‍💻 Author & Engineering Lead
 
-* Designed **scalable cloud-native architecture**
-* Implemented **secure authentication system**
-* Built **containerised production environment**
-* Deployed with **CI/CD automation**
-* Achieved **minimal downtime deployment**
+**MD AJIM** — Full-Stack Software Engineer | Django • Next.js • Cloud & DevOps
 
----
-🔒 Source Code Ownership & Access Policy
-
-ShopPlus is part of my privately owned business portfolio. Its production source code and proprietary business logic are maintained in private repositories and are not publicly available.
-
-Public access is provided to architecture documentation, system design, and technical specifications for professional evaluation and review.
-
-Technical Review: Supervised code walkthroughs are available upon request through screen-sharing. Source code is not available for download, copying, or redistribution.
-
-Owner & Engineering Lead: MD AJIM
----
-## 👨‍💻 Author
-
-Full-Stack Software Engineer | Django • Next.js • Cloud & DevOps
-
-* 🌐 Portfolio: [mdajim.work](mdajim.work)
+* 🌐 Portfolio: [https://mdajim.work](https://mdajim.work)
 * 💻 GitHub: [https://github.com/md-ajim](https://github.com/md-ajim)
 * 🔗 LinkedIn: [https://www.linkedin.com/in/md-ajim/](https://www.linkedin.com/in/md-ajim/)
-  
----
 
-## 📌 Final Note
-
-This project demonstrates:
-
-* Real-world system design
-* DevOps & cloud deployment skills
-* Production-level architecture thinking
+> Supervised architecture & code walkthroughs are available upon request for hiring teams and technical reviewers.
 
 ---
 
-⭐ If you find this project helpful, consider giving it a star!
+⭐ If you find this architecture helpful, consider giving it a star!
