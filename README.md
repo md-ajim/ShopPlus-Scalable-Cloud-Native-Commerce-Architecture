@@ -2,6 +2,9 @@
 
 ShopPlus is a **production-ready, scalable, cloud-native e-commerce platform** built with modern full-stack and DevOps best practices. It demonstrates how to design, containerise, and deploy a **secure, high-performance, enterprise-grade system** on cloud infrastructure.
 
+> 🔒 **Proprietary Software — Source Code Not Publicly Available**
+> This is a privately owned commercial product. Its production source code and proprietary implementation are maintained in private repositories and are not available for public distribution. Public documentation, architecture diagrams, and technical project details are provided for professional review. Implementation walkthroughs are available upon request through supervised screen-sharing.
+
 ---
 
 ## 🌐 Live Overview
@@ -238,42 +241,6 @@ flowchart LR
 
 ---
 
-## 🚀 Installation & Setup
-
-### Prerequisites
-
-* Docker
-* Docker Compose
-
-### 1️⃣ Clone Repository
-
-```bash
-git clone https://github.com/md-ajim/ShopPlus-Scalable-Cloud-Native-Commerce-Architecture.git
-cd ShopPlus-Scalable-Cloud-Native-Commerce-Architecture
-```
-
-### 2️⃣ Environment Setup
-
-Create `.env` files in:
-
-* `/backend`
-* `/frontend`
-
-Use `.env.example` as reference.
-
-### 3️⃣ Run Project
-
-```bash
-docker-compose up --build
-```
-
-### 4️⃣ Access Application
-
-* Frontend: [http://localhost:3000](http://localhost:3000)
-* API: [http://localhost:8000/api/](http://localhost:8000/api/)
-
----
-
 ## 📸 Deployment & Infrastructure Proof
 
 ### ☁️ AWS EC2 Instance
@@ -326,16 +293,24 @@ compose.yml      # Docker services
 * Achieved **minimal downtime deployment**
 
 ---
+🔒 Source Code Ownership & Access Policy
 
+ShopPlus is part of my privately owned business portfolio. Its production source code and proprietary business logic are maintained in private repositories and are not publicly available.
+
+Public access is provided to architecture documentation, system design, and technical specifications for professional evaluation and review.
+
+Technical Review: Supervised code walkthroughs are available upon request through screen-sharing. Source code is not available for download, copying, or redistribution.
+
+Owner & Engineering Lead: MD AJIM
+---
 ## 👨‍💻 Author
 
-**MD AJIM** Full-Stack Developer
+Full-Stack Software Engineer | Django • Next.js • Cloud & DevOps
 
-* 💼 Experience: 2+ Years Professional | 5+ Years Coding
 * 🌐 Portfolio: [mdajim.work](mdajim.work)
 * 💻 GitHub: [https://github.com/md-ajim](https://github.com/md-ajim)
 * 🔗 LinkedIn: [https://www.linkedin.com/in/md-ajim/](https://www.linkedin.com/in/md-ajim/)
-
+  
 ---
 
 ## 📌 Final Note
